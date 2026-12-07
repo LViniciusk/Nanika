@@ -1,0 +1,105 @@
+services:
+  postgres-db:
+    image: postgres:19-alpine
+    container_name: nanika_postgres
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - synchronous_commit=local
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pg_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - nanika_network
+
+  backend:
+    image: ghcr.io/lviniciusk/nanika-backend:${NANIKA_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nanika_api
+    restart: unless-stopped
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DB_HOST: postgres-db
+      DB_PORT: 5432
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      
+      PASS_PEPPER: ${PASS_PEPPER}
+      NANIKA_JWT_SECRET: ${NANIKA_JWT_SECRET}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+      NANIKA_INSTANCE_URL: ${NANIKA_INSTANCE_URL:-}
+      NANIKA_UPLOAD_ORIGIN: ${NANIKA_UPLOAD_ORIGIN:?Defina a origem HTTPS de upload no .env}
+      EMAIL_VALIDATION_API_KEY: ${EMAIL_VALIDATION_API_KEY}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI}
+      GOOGLE_PUBLIC_API_KEY: ${GOOGLE_PUBLIC_API_KEY:-}
+      NANIKA_STORAGE_PATH: /app/nanika_storage/
+      PUBSHARE_ENABLED: ${PUBSHARE_ENABLED:-true}
+      PUBSHARE_ROOT: ${PUBSHARE_ROOT:-/app/nanika_storage/pubshare}
+      PUBSHARE_MAX_FILE_BYTES: ${PUBSHARE_MAX_FILE_BYTES:-10737418240}
+      PUBSHARE_ADMIN_USERNAMES: ${PUBSHARE_ADMIN_USERNAMES:-}
+      PUBSHARE_MASTER_KEY: ${PUBSHARE_MASTER_KEY:-}
+      CORS_ORIGIN: ${CORS_ORIGIN}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      NANIKA_BIND_ADDRESS: ${NANIKA_BIND_ADDRESS:-0.0.0.0}
+      NANIKA_DEPLOYMENT_MODE: ${NANIKA_DEPLOYMENT_MODE:-public}
+      NANIKA_LOCAL_UPLOADS: ${NANIKA_LOCAL_UPLOADS:-false}
+      NANIKA_LOCAL_QUOTA_BYTES: ${NANIKA_LOCAL_QUOTA_BYTES:-}
+      NANIKA_KASUMI_GDRIVE_SA_FILE: ${NANIKA_KASUMI_GDRIVE_SA_FILE:-}
+    volumes:
+      - nanika_storage:/app/nanika_storage
+    networks:
+      - nanika_network
+
+  frontend:
+    image: ghcr.io/lviniciusk/nanika-frontend:${NANIKA_IMAGE_TAG:-latest}-${VITE_DEPLOYMENT_MODE:-public}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_DEPLOYMENT_MODE: ${VITE_DEPLOYMENT_MODE:-public}
+    container_name: nanika_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NANIKA_UPLOAD_ORIGIN: ${NANIKA_UPLOAD_ORIGIN:?Defina a origem HTTPS de upload no .env}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-6742}:80"
+    networks:
+      - nanika_network
+
+networks:
+  nanika_network:
+    driver: bridge
+
+volumes:
+  pg_data:
+  nanika_storage:

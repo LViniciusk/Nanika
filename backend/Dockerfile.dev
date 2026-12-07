@@ -1,0 +1,17 @@
+# Imagem de desenvolvimento do backend Nanika.
+# Tem o toolchain completo e roda um loop de build + restart ao salvar.
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV CCACHE_DIR=/root/.ccache
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential cmake git pkg-config ccache ca-certificates inotify-tools \
+    libpq-dev libpqxx-dev libssl-dev libsodium-dev nlohmann-json3-dev \
+    libasio-dev libcurl4-openssl-dev libprotobuf-dev protobuf-compiler \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+EXPOSE 8080
+
+CMD ["bash", "/src/deploy/dev/backend-entrypoint.sh"]

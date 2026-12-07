@@ -1,0 +1,2620 @@
+openapi: 3.0.3
+info:
+  title: Nanika API
+  description: Nanika API
+  version: 0.1.0
+
+servers:
+  - url: /
+    description: Current server (Relative)
+  - url: http://localhost:8000
+    description: Local server (Port 8000)
+  - url: http://localhost:8080
+    description: Local server (Port 8080)
+
+tags:
+  - name: System
+  - name: Documentation
+  - name: Authentication
+  - name: User
+  - name: Quota
+  - name: Folders
+  - name: Files
+  - name: Tree
+  - name: Sharing
+  - name: Trash
+  - name: Google Drive
+    description: Private Drive accesses media directly. The media proxy for shared links is available in self-hosted mode.
+  - name: Storage
+    description: Logical projection of storage providers and physical moves of encrypted files.
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    SharePasswordUtf8:
+      name: X-Share-Password-UTF8
+      in: header
+      description: Share link password in UTF-8 encoded as unpadded Base64URL.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]+$'
+        maxLength: 171
+
+  schemas:
+    RestoreNameRequest:
+      type: object
+      required: [encrypted_name, name_hash]
+      properties:
+        encrypted_name:
+          type: string
+        name_hash:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        error_code:
+          type: string
+      required: [error]
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: online
+
+    RegisterRequest:
+      type: object
+      required: [username, email, password]
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+
+    LoginResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        token:
+          type: string
+
+    VaultVerificationRequest:
+      oneOf:
+        - type: object
+          required: [operation, vault_verification]
+          properties:
+            operation: { type: string, enum: [create] }
+            vault_verification: { $ref: '#/components/schemas/VaultVerificationCiphertext' }
+        - type: object
+          required: [operation, vault_verification, previous_vault_verification]
+          properties:
+            operation: { type: string, enum: [rotate] }
+            vault_verification: { $ref: '#/components/schemas/VaultVerificationCiphertext' }
+            previous_vault_verification: { $ref: '#/components/schemas/VaultVerificationCiphertext' }
+
+    VaultVerificationCiphertext:
+      type: string
+      minLength: 1
+      maxLength: 16384
+      description: Vault verification ciphertext.
+
+    VaultVerificationResponse:
+      type: object
+      required: [vault_verification]
+      properties:
+        vault_verification:
+          type: string
+
+    GoogleLoginRequest:
+      type: object
+      required: [id_token, nonce]
+      properties:
+        id_token:
+          type: string
+        nonce:
+          type: string
+
+    CreateFolderRequest:
+      type: object
+      required: [encrypted_name, name_hash]
+      properties:
+        parent_id:
+          type: integer
+          nullable: true
+          format: int64
+        encrypted_name:
+          type: string
+        name_hash:
+          type: string
+
+    CreateFolderResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        id:
+          type: integer
+          format: int64
+
+    InitUploadRequest:
+      type: object
+      required: [encrypted_name, name_hash, encrypted_fdk, size_bytes]
+      properties:
+        folder_id:
+          type: integer
+          nullable: true
+          description: Optional
+        encrypted_name:
+          type: string
+        name_hash:
+          type: string
+        encrypted_fdk:
+          type: string
+        size_bytes:
+          type: integer
+        total_chunks:
+          type: integer
+          description: Required for local storage.
+        storage_provider:
+          type: string
+          enum: [local, google_drive]
+          default: local
+
+    InitUploadResponse:
+      type: object
+      properties:
+        file_id:
+          type: integer
+        storage_provider:
+          type: string
+    BatchInitUploadItemRequest:
+      allOf:
+        - $ref: '#/components/schemas/InitUploadRequest'
+        - type: object
+          required: [client_ref]
+          properties:
+            client_ref:
+              type: string
+              minLength: 1
+              maxLength: 128
+              description: Transient opaque identifier used only to correlate the item within the batch request.
+
+    BatchInitUploadRequest:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/BatchInitUploadItemRequest'
+          maxItems: 100
+
+    BatchInitUploadItemResponse:
+      type: object
+      required: [client_ref, file_id, name_hash, storage_provider]
+      properties:
+        client_ref:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: Same opaque identifier received in the corresponding request item.
+        file_id:
+          type: integer
+        name_hash:
+          type: string
+        storage_provider:
+          type: string
+          enum: [local, google_drive]
+
+    BatchInitUploadResponse:
+      type: object
+      properties:
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchInitUploadItemResponse'
+
+    BatchDeleteRequest:
+      type: object
+      required: [file_ids]
+      properties:
+        file_ids:
+          type: array
+          items:
+            type: integer
+          maxItems: 100
+
+    ChunkUploadStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [uploading, completed]
+
+    UploadedChunksResponse:
+      type: object
+      properties:
+        uploaded_chunks:
+          type: array
+          items:
+            type: integer
+
+    GenericMessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+
+    ShareResponse:
+      type: object
+      properties:
+        share_uuid:
+          type: string
+          description: 7-character code for public access.
+
+    SharedFileMetadata:
+      type: object
+      required: [encrypted_name, size_bytes, storage_provider]
+      properties:
+        encrypted_name:
+          type: string
+          description: Filename protected by the share FDK.
+        size_bytes:
+          type: integer
+          format: int64
+        storage_provider:
+          type: string
+          enum: [local]
+
+    GoogleDriveSharingUnsupported:
+      type: object
+      required: [error, code]
+      properties:
+        error:
+          type: string
+          example: Public sharing is not available for files stored in Google Drive.
+        code:
+          type: string
+          enum: [GOOGLE_DRIVE_SHARING_UNSUPPORTED]
+
+    StorageTarget:
+      type: object
+      required: [key, provider, label, used_bytes, nanika_used_bytes, status]
+      properties:
+        key: { type: string, example: local }
+        provider: { type: string, enum: [local, google_drive] }
+        label: { type: string }
+        external_storage_id: { type: integer, format: int64, nullable: true }
+        account_email: { type: string }
+        account_picture: { type: string, format: uri, nullable: true }
+        used_bytes: { type: integer, format: int64 }
+        max_bytes: { type: integer, format: int64, nullable: true }
+        available_bytes: { type: integer, format: int64, nullable: true }
+        nanika_used_bytes: { type: integer, format: int64 }
+        status: { type: string, enum: [ready, unavailable, unlinking] }
+
+    StorageMoveItem:
+      type: object
+      required: [id, file_id, role, total_bytes, transferred_bytes, status]
+      properties:
+        id: { type: integer, format: int64 }
+        file_id: { type: integer, format: int64 }
+        role: { type: string, enum: [original, proxy] }
+        source_external_file_id: { type: string }
+        target_external_file_id: { type: string }
+        total_bytes: { type: integer, format: int64 }
+        transferred_bytes: { type: integer, format: int64 }
+        status: { type: string, enum: [prepared, transferring, target_uploaded, completed, cancelled, failed] }
+
+    StorageMoveJob:
+      type: object
+      required: [id, file_id, status, source_provider, target_provider, total_bytes, transferred_bytes, is_retryable, items]
+      properties:
+        id: { type: integer, format: int64 }
+        file_id: { type: integer, format: int64 }
+        status: { type: string, enum: [prepared, transferring, paused, target_uploaded, committing, cleanup_pending, completed, cancelled, failed] }
+        source_provider: { type: string, enum: [local, google_drive] }
+        source_external_storage_id: { type: integer, format: int64, nullable: true }
+        target_provider: { type: string, enum: [local, google_drive] }
+        target_external_storage_id: { type: integer, format: int64, nullable: true }
+        total_bytes: { type: integer, format: int64 }
+        transferred_bytes: { type: integer, format: int64 }
+        is_retryable: { type: boolean }
+        failure_stage: { type: string, nullable: true, enum: [prepare, source_metadata, source_read, target_session, target_write, target_ack, commit, cleanup] }
+        error_code: { type: string }
+        error_detail: { type: string }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/StorageMoveItem' }
+
+paths:
+  /api/docs:
+    get:
+      tags: [Documentation]
+      summary: Swagger UI interface
+      description: Returns the HTML page for Swagger UI.
+      responses:
+        '200':
+          description: Documentation HTML
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /api/docs/swagger.yaml:
+    get:
+      tags: [Documentation]
+      summary: OpenAPI specification in YAML
+      description: Returns the swagger.yaml file served by the API.
+      responses:
+        '200':
+          description: YAML specification
+          content:
+            text/yaml:
+              schema:
+                type: string
+        '404':
+          description: File not found
+
+  /health:
+    get:
+      tags: [System]
+      summary: API health check
+      responses:
+        '200':
+          description: API online
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /ready:
+    get:
+      tags: [System]
+      summary: Checks whether the API can query the database
+      responses:
+        '200':
+          description: API ready to serve requests
+        '503':
+          description: Database unavailable or connection pool exhausted
+
+  /register:
+    post:
+      tags: [Authentication]
+      summary: User registration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '400':
+          description: Invalid payload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Per-IP account creation rate limit reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Temporary email delivery failure; the registration attempt was not persisted and may be retried
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal error
+
+  /verify:
+    get:
+      tags: [Authentication]
+      summary: Email verification and account activation
+      parameters:
+        - name: codigo
+          in: query
+          required: true
+          schema:
+            type: string
+            description: 6-character code. 5-minute TTL.
+      responses:
+        '200':
+          description: Account activated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '400':
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Temporary block (brute-force protection)
+        '500':
+          description: Internal error
+
+  /logout:
+    post:
+      tags: [Authentication]
+      summary: Invalidate the current session (local device)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Local session invalidated (JTI removed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '401':
+          description: Missing, invalid, or revoked token
+
+  /logout/global:
+    post:
+      tags: [Authentication]
+      summary: Global invalidation (kill switch) across all devices
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All sessions invalidated (token version incremented)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '401':
+          description: Missing, invalid, or revoked token
+
+  /login:
+    post:
+      tags: [Authentication]
+      summary: Login and JWT issuance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Invalid JSON
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Account not verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal error
+
+  /api/config:
+    get:
+      tags: [System]
+      summary: Public instance configuration
+      description: Returns the public Google Client ID and the instance's configured HTTPS upload origin.
+      security: []
+      responses:
+        '200':
+          description: Public runtime configuration
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [client_id, upload_origin]
+                properties:
+                  client_id:
+                    type: string
+                    nullable: true
+                  upload_origin:
+                    type: string
+                    format: uri
+
+  /api/auth/google:
+    post:
+      tags: [Authentication]
+      summary: Login via Google OAuth2
+      description: Performs silent authentication/registration using the ID token issued by Google.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleLoginRequest'
+      responses:
+        '200':
+          description: Login succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          description: Invalid or missing id_token parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Credential provider conflict (e.g. email already registered via password)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal server error
+        '502':
+          description: Google API unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/vault/init:
+    post:
+      tags: [Authentication]
+      summary: Creates encrypted vault verification or rotates the passphrase against the previous state
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VaultVerificationRequest' }
+      responses:
+        '204': { description: Verification stored }
+        '400': { description: Missing or invalid operation or verification payload }
+        '401': { description: Missing or invalid token }
+        '409': { description: Vault already initialized or previous verification mismatch }
+
+  /api/vault/verification:
+    get:
+      tags: [Authentication]
+      summary: Fetches encrypted vault verification
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Verification ciphertext; contains neither the passphrase nor plaintext key material.
+          headers:
+            Cache-Control:
+              schema: { type: string, example: no-store }
+            Pragma:
+              schema: { type: string, example: no-cache }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VaultVerificationResponse' }
+        '401': { description: Missing or invalid token }
+        '404': { description: Vault not yet initialized }
+
+  /users/me/quota:
+    get:
+      tags: [Quota]
+      summary: Fetches authenticated user's quota
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Quota returned successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /users/me/profile-pic:
+    post:
+      tags: [User]
+      summary: Uploads or replaces the authenticated user's profile picture
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: PNG, JPEG, WebP, or GIF image (up to 5 MiB)
+      responses:
+        '200':
+          description: Avatar updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, avatar_url]
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  avatar_url:
+                    type: string
+                    example: /backend/users/avatars/u1_00000000-0000-4000-8000-000000000000.png
+        '400':
+          description: Invalid multipart payload, missing image part, or unsupported format
+        '401':
+          description: Missing or invalid token
+        '413':
+          description: Image exceeds the 5 MiB limit
+        '500':
+          description: Internal error persisting avatar
+
+  /users/avatars/{filename}:
+    get:
+      tags: [User]
+      summary: Fetches locally stored avatar image
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^u[0-9]+_[0-9a-fA-F-]+\.(png|jpg|webp|gif)$'
+      responses:
+        '200':
+          description: Avatar image returned with sandbox CSP and nosniff headers
+          content:
+            image/png: {}
+            image/jpeg: {}
+            image/webp: {}
+            image/gif: {}
+        '400':
+          description: Invalid avatar filename
+        '404':
+          description: Avatar not found
+        '500':
+          description: Error reading avatar
+
+  /folders/batch-delete:
+    delete:
+      tags: [Folders]
+      summary: Moves multiple folders to the trash
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                folder_ids:
+                  type: array
+                  items:
+                    type: integer
+                  description: Array of up to 100 folder IDs
+      responses:
+        '200':
+          description: Folders processed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  deleted_count:
+                    type: integer
+        '400':
+          description: Invalid format or limit exceeded
+        '401':
+          description: Unauthorized
+        '500':
+          description: Internal server error
+
+  /folders:
+    post:
+      tags: [Folders]
+      summary: Creates a folder
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFolderRequest'
+      responses:
+        '201':
+          description: Folder created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateFolderResponse'
+        '400':
+          description: Invalid JSON
+        '401':
+          description: Missing or invalid token
+        '409':
+          description: Folder already exists in the same directory
+        '500':
+          description: Internal error
+
+  /folders/pinned:
+    get:
+      tags: [Folders]
+      summary: Lists the user's pinned folders
+      description: Returns only IDs and positions. Soft-deleted folders are hidden.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Ordered list of pinned folders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [folders]
+                properties:
+                  folders:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [folder_id, position]
+                      properties:
+                        folder_id:
+                          type: integer
+                          format: int64
+                        position:
+                          type: integer
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /folders/pinned/order:
+    put:
+      tags: [Folders]
+      summary: Reorders pinned folders
+      description: The list must match the exact current set of pinned folders without duplicates.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [folder_ids]
+              additionalProperties: false
+              properties:
+                folder_ids:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '204':
+          description: Order updated
+        '400':
+          description: Invalid JSON, duplicate IDs, or set differing from current pins
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /folders/{folderId}/pin:
+    put:
+      tags: [Folders]
+      summary: Pins a folder
+      description: Idempotent operation; the folder is appended to the end of the list.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Folder pinned
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Folder belongs to another user
+        '404':
+          description: Folder does not exist or is soft-deleted
+        '500':
+          description: Internal error
+    delete:
+      tags: [Folders]
+      summary: Unpins a folder
+      description: Idempotent operation for an owned folder; remaining positions are normalized.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '204':
+          description: Folder unpinned
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Folder belongs to another user
+        '404':
+          description: Folder does not exist or is soft-deleted
+        '500':
+          description: Internal error
+
+  /folders/{folderId}/contents:
+    get:
+      tags: [Folders]
+      summary: Lists folder contents
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Folder contents
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: Folder not found
+        '500':
+          description: Internal error
+
+  /folders/{folderId}:
+    delete:
+      tags: [Folders]
+      summary: Moves a folder to the trash
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Folder moved to trash
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Forbidden
+        '404':
+          description: Folder not found
+        '500':
+          description: Internal error
+    put:
+      tags: [Folders]
+      summary: Updates folder name and/or parent
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                encrypted_name:
+                  type: string
+                name_hash:
+                  type: string
+                parent_id:
+                  type: integer
+                  nullable: true
+      responses:
+        '200':
+          description: Folder updated
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          description: Invalid request
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+        '409':
+          description: Duplicate folder name at destination
+        '500':
+          description: Internal error
+
+  /folders/{folderId}/restore:
+    post:
+      tags: [Trash]
+      summary: Restores a folder from the trash
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        description: Supply a new encrypted name and hash to restore the item under a different name.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestoreNameRequest'
+      responses:
+        '200':
+          description: Folder restored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '400':
+          description: Invalid new name
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: Folder not found in trash
+        '409':
+          description: Conflict at destination
+        '500':
+          description: Internal error
+
+  /files/batch-init:
+    post:
+      tags: [Files]
+      summary: Initializes batch upload of multiple files
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchInitUploadRequest'
+      responses:
+        '201':
+          description: Uploads initialized
+          headers:
+            Cache-Control:
+              description: Present when the response contains ephemeral Google Drive credentials; Local responses carry no credentials.
+              schema: { type: string, example: no-store }
+            Pragma:
+              description: Present when the response contains ephemeral Google Drive credentials.
+              schema: { type: string, example: no-cache }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchInitUploadResponse'
+        '400':
+          description: Invalid JSON
+        '401':
+          description: Missing or invalid token
+        '402':
+          description: Quota exceeded
+        '507':
+          description: Insufficient capacity across linked Google Drive accounts
+        '409':
+          description: File already exists in folder or Google account was unlinked during initialization
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /files/batch-delete:
+    delete:
+      tags: [Files]
+      summary: Moves multiple files to the trash
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchDeleteRequest'
+      responses:
+        '200':
+          description: Files processed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted_count:
+                    type: integer
+        '400':
+          description: Batch invalid or exceeds limit
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /files:
+    post:
+      tags: [Files]
+      summary: Initializes a chunked file upload
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitUploadRequest'
+      responses:
+        '201':
+          description: Upload initialized
+          headers:
+            Cache-Control:
+              description: Present when the response contains ephemeral Google Drive credentials; Local responses carry no credentials.
+              schema: { type: string, example: no-store }
+            Pragma:
+              description: Present when the response contains ephemeral Google Drive credentials.
+              schema: { type: string, example: no-cache }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InitUploadResponse'
+        '400':
+          description: Invalid JSON
+        '401':
+          description: Missing or invalid token
+        '402':
+          description: Quota exceeded
+        '409':
+          description: File already exists in folder or Google account was unlinked during initialization
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Internal error
+
+  /files/{fileId}/chunks:
+    post:
+      tags: [Files]
+      summary: Uploads a file chunk
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: X-Chunk-Index
+          in: header
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '200':
+          description: Chunk processed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChunkUploadStatus'
+        '400':
+          description: Invalid chunk, including invalid header or index or size incompatible with the reserved upload
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /files/{fileId}/uploaded-chunks:
+    get:
+      tags: [Files]
+      summary: Lists already uploaded chunks for an upload
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Uploaded chunks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadedChunksResponse'
+        '400':
+          description: Upload already finalized
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: File not found
+        '500':
+          description: Internal error
+
+  /pending-uploads:
+    get:
+      tags: [Files]
+      summary: Lists a page of the user's incomplete uploads
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 5000 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 2147483647, default: 0 }
+      responses:
+        '200':
+          description: Pending uploads page returned
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [pending_uploads, has_more, limit, offset]
+                properties:
+                  has_more: { type: boolean }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  pending_uploads:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        folder_id:
+                          type: integer
+                          nullable: true
+                        encrypted_name:
+                          type: string
+                        size_bytes:
+                          type: integer
+                        total_chunks:
+                          type: integer
+                        encrypted_fdk:
+                          type: string
+        '400':
+          description: Missing or invalid pagination parameters
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /files/{fileId}/pending-upload:
+    delete:
+      tags: [Files]
+      summary: Cancels a pending local upload and releases its quota
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '204':
+          description: Upload discarded
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: Pending upload not found for the user
+        '409':
+          description: Upload already finalized
+        '500':
+          description: Internal error
+
+  /files/{fileId}/pending-upload-recovery-prefix:
+    get:
+      tags: [Files]
+      summary: Fetches a bounded prefix of a pending Local upload
+      description: >
+        Owner-scoped recovery endpoint for resuming an incomplete Local upload.
+        Requires strictly a Range header formatted as bytes=0-N, reads only ciphertext
+        from the physical file, and does not mutate upload state. It does not replace
+        or relax the normal download endpoint. N is capped at FileChunker::MAX_CHUNK_SIZE - 1
+        (4 MiB - 1 in this configuration).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: Range
+          in: header
+          required: true
+          schema: { type: string, example: bytes=0-131071 }
+          description: Closed prefix bytes=0-N only; suffix, open-ended, and multi-range requests are rejected.
+      responses:
+        '206':
+          description: Ciphertext prefix returned
+          headers:
+            Content-Range:
+              description: Actual byte range returned and current physical file size.
+              schema: { type: string, example: bytes 0-131071/1048576 }
+            Content-Length:
+              schema: { type: integer, format: int64 }
+            Accept-Ranges:
+              schema: { type: string, example: bytes }
+            Cache-Control:
+              schema: { type: string, example: no-store }
+            Pragma:
+              schema: { type: string, example: no-cache }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '400':
+          description: Missing Range header or file does not belong to Local storage
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: File not found or not owned by the user
+        '409':
+          description: Upload already completed, chunk zero/context unavailable, or physical file missing
+        '416':
+          description: Invalid Range, not starting at byte zero, or exceeding maximum limit
+        '503':
+          description: Storage backend unavailable
+        '500':
+          description: Internal error
+
+  /files/{fileId}/download:
+    get:
+      tags: [Files]
+      summary: File download (with Range support)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: Range
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Example bytes=0-1023
+      responses:
+        '200':
+          description: Full Local ciphertext or Google download metadata. Cache-Control no-store/Pragma no-cache are present whenever the response includes access_token.
+          headers:
+            Cache-Control:
+              description: Present when the response contains ephemeral Google Drive credentials; Local responses carry no credentials.
+              schema: { type: string, example: no-store }
+            Pragma:
+              description: Present when the response contains ephemeral Google Drive credentials.
+              schema: { type: string, example: no-cache }
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                type: object
+                properties:
+                  storage_provider:
+                    type: string
+                  external_file_id:
+                    type: string
+                  access_token:
+                    type: string
+        '206':
+          description: Partial content
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Incomplete upload
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: File not found
+        '416':
+          description: Invalid Range
+        '500':
+          description: Internal error
+
+  /files/{fileId}:
+    delete:
+      tags: [Files]
+      summary: Moves a file to the trash
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: File moved to trash
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: File not found
+        '500':
+          description: Internal error
+    put:
+      tags: [Files]
+      summary: Updates a file's name and/or folder
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                encrypted_name:
+                  type: string
+                name_hash:
+                  type: string
+                encrypted_name_fdk:
+                  type: string
+                  description: New name encrypted with the file key to update an existing share link.
+                folder_id:
+                  type: integer
+                  nullable: true
+      responses:
+        '200':
+          description: File updated
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          description: Invalid request
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Forbidden
+        '404':
+          description: Not found
+        '409':
+          description: Duplicate file name in folder
+        '500':
+          description: Internal error
+
+  /files/{fileId}/share:
+    post:
+      tags: [Sharing]
+      summary: Creates a shareable link or updates options on an active link
+      description: Use create_only to create a link when none is active. Pass update_share_id to edit an existing link while preserving the URL, counters, history, and omitted options.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              oneOf:
+                - required: [encrypted_name_fdk, create_only]
+                - required: [update_share_id]
+              properties:
+                create_only:
+                  type: boolean
+                  enum: [true]
+                encrypted_name_fdk:
+                  type: string
+                  minLength: 1
+                update_share_id:
+                  type: string
+                  minLength: 1
+                expires_in_hours:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  maximum: 8760
+                  description: Pass null to remove expiration.
+                password:
+                  type: string
+                  nullable: true
+                  maxLength: 128
+                  description: When editing, an empty string keeps the existing password and null removes password protection.
+                max_downloads:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  maximum: 100000
+                  description: Pass null to remove the download limit.
+      responses:
+        '200':
+          description: Identifier of the created or updated share link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareResponse'
+        '400':
+          description: Invalid request body or options
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: Not found or access denied
+        '409':
+          description: An active link already exists or the new limit is lower than recorded downloads
+        '429':
+          description: Share link modification rate limit reached
+        '422':
+          description: Public sharing unavailable for Google Drive files
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleDriveSharingUnsupported'
+        '500':
+          description: Internal error
+
+  /share/{token}:
+    get:
+      tags: [Sharing]
+      summary: Fetches encrypted metadata for a shared link
+      parameters:
+        - $ref: '#/components/parameters/SharePasswordUtf8'
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            description: 7-character code
+      responses:
+        '200':
+          description: Metadata returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SharedFileMetadata'
+        '404':
+          description: Invalid or expired link
+        '500':
+          description: Internal error
+
+  /share/{token}/download:
+    get:
+      tags: [Sharing]
+      summary: Downloads encrypted bytes from a shared link
+      description: Serves local files directly. Google Drive file proxying is available in self-hosted mode.
+      parameters:
+        - $ref: '#/components/parameters/SharePasswordUtf8'
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            description: 7-character code
+        - name: X-Share-Download
+          in: header
+          description: Send 1 on the first local read to count a download transfer.
+          schema: { type: string, enum: ['1'] }
+        - name: X-Share-Transfer
+          in: header
+          description: Transfer identifier returned on the first read of a rate/count-limited local download.
+          schema: { type: string, format: uuid }
+        - name: Range
+          in: header
+          required: false
+          schema:
+            type: string
+            example: bytes=0-4194319
+      responses:
+        '200':
+          description: Full encrypted content
+          headers:
+            X-Share-Transfer:
+              schema: { type: string, format: uuid }
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '206':
+          description: Partial encrypted content
+          headers:
+            X-Share-Transfer:
+              schema: { type: string, format: uuid }
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Invalid or expired link
+        '409':
+          description: Google Drive file configured for direct reads in public mode (GOOGLE_SHARE_DIRECT_ONLY)
+        '410':
+          description: Link expired or download limit reached
+        '416':
+          description: Requested range invalid
+        '500':
+          description: Internal error
+
+  /share/{token}/download-count:
+    post:
+      tags: [Sharing]
+      summary: Records a link download and validates the limit
+      parameters:
+        - $ref: '#/components/parameters/SharePasswordUtf8'
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Download recorded
+        '401':
+          description: Missing or incorrect password
+        '404':
+          description: Link not found
+        '410':
+          description: Link expired or limit reached
+
+  /tree:
+    get:
+      tags: [Tree]
+      summary: Returns paginated folder and file tree
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: file_limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 50
+        - name: preview_folder
+          in: query
+          description: Visible folder prioritized for preview while additional pages load. Use zero for root.
+          schema: { type: integer, minimum: 0 }
+        - name: after_id
+          in: query
+          description: Last ID from the previous page. Use zero to start from the first page.
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: include_folders
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Tree structure returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  folders:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  files:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        has_active_public_share:
+                          type: boolean
+                          description: Whether the file currently has an active public link.
+                      additionalProperties: true
+                  has_more:
+                    type: boolean
+        '400':
+          description: Invalid pagination parameters
+        '401':
+          description: Missing or invalid token
+
+  /trash:
+    get:
+      tags: [Trash]
+      summary: Lists items in the user's trash
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Trash contents
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  files:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        is_trash_root:
+                          type: boolean
+                          description: The file appears at trash root because it was deleted independently.
+                      additionalProperties: true
+                  folders:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        is_trash_root:
+                          type: boolean
+                          description: The folder appears at trash root because it was deleted independently.
+                      additionalProperties: true
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /trash/empty:
+    delete:
+      tags: [Trash]
+      summary: Empties the trash
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Trash emptied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /trash/files/batch-delete:
+    delete:
+      tags: [Trash]
+      summary: Permanently batch-deletes files from trash
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchDeleteRequest'
+      responses:
+        '200':
+          description: Files permanently deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Files permanently deleted
+                  deleted_count:
+                    type: integer
+                    example: 3
+                  external_files:
+                    type: array
+                    items:
+                      type: string
+        '400':
+          description: Invalid JSON, missing file_ids, or limit exceeded
+        '401':
+          description: Missing or invalid token
+
+  /trash/files/{fileId}:
+    delete:
+      tags: [Trash]
+      summary: Permanently deletes a file from trash
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: File permanently deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: File not found in trash
+        '500':
+          description: Internal error
+
+  /trash/folders/batch-delete:
+    delete:
+      tags: [Trash]
+      summary: Permanently deletes multiple folders
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                folder_ids:
+                  type: array
+                  items:
+                    type: integer
+                  description: Array of up to 100 folder IDs to permanently delete
+      responses:
+        '200':
+          description: Folders deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  deleted_count:
+                    type: integer
+        '400':
+          description: Invalid format or limit exceeded
+        '401':
+          description: Unauthorized
+        '404':
+          description: One or more folders not found in trash
+        '500':
+          description: Internal error
+
+  /trash/folders/{folderId}:
+    delete:
+      tags: [Trash]
+      summary: Permanently deletes a folder from trash
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Folder permanently deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: Folder not found in trash
+        '500':
+          description: Internal error
+
+
+  /files/{fileId}/restore:
+    post:
+      tags: [Trash]
+      summary: Restores a file from trash
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        description: Supply a new encrypted name and hash to restore the item under a different name.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestoreNameRequest'
+      responses:
+        '200':
+          description: File restored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '400':
+          description: Invalid new name
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: File not found in trash
+        '409':
+          description: Destination name conflict or original parent folder in trash (RESTORE_PARENT_UNAVAILABLE)
+        '500':
+          description: Internal error
+
+  /api/storage/google/generate-state:
+    get:
+      tags: [Google Drive]
+      summary: Generates a CSRF state token for secure Google Drive linking
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: State generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  state:
+                    type: string
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /api/storage/google/link:
+    post:
+      tags: [Google Drive]
+      summary: Links a Google Drive account
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [auth_code, state]
+              properties:
+                auth_code:
+                  type: string
+                  description: Authorization code returned by Google OAuth
+                state:
+                  type: string
+                  description: CSRF state token previously generated by the API
+      responses:
+        '200':
+          description: Account linked successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  root_folder_id:
+                    type: string
+                  account_email:
+                    type: string
+        '400':
+          description: Token exchange failed or invalid JSON
+        '401':
+          description: Missing or invalid token
+        '409':
+          description: Account already linked
+        '500':
+          description: Internal error
+
+  /api/storage/google/accounts:
+    get:
+      tags: [Google Drive]
+      summary: Fetches the list of linked Google Drive accounts
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Account list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accounts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        account_email:
+                          type: string
+                        root_folder_id:
+                          type: string
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /api/storage/google/accounts/{accountId}:
+    delete:
+      tags: [Google Drive]
+      summary: Unlinks a specific Google Drive account
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: integer
+          description: External account ID
+      responses:
+        '200':
+          description: Account unlinked successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: Account not found or does not belong to the user
+        '409':
+          description: Account has active storage transfers or pending Google uploads
+        '500':
+          description: Internal error
+
+  /files/{fileId}/finalize-external:
+    post:
+      tags: [Google Drive]
+      summary: Finalizes registration of an upload completed externally on Google Drive
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                external_file_id:
+                  type: string
+                  description: File ID returned by the Google Drive API
+      responses:
+        '200':
+          description: External upload finalized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '400':
+          description: File is not google_drive-backed or invalid JSON
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Not permitted to modify this file
+        '404':
+          description: File not found
+        '409':
+          description: Upload already finalized or external storage lifecycle conflict
+        '500':
+          description: Internal error
+
+  /files/{fileId}/external-upload-recovery-context:
+    get:
+      tags: [Google Drive]
+      summary: Returns ephemeral context to recover a pending Google Drive upload
+      description: >
+        Returns only the minimal ephemeral context needed by the frontend to resume
+        a pending Google Drive upload. Owner-scoped, never returns refresh_token or
+        client_secret, sets Cache-Control no-store and Pragma no-cache, and never
+        transports media bytes or acts as a proxy.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Ephemeral recovery context
+          headers:
+            Cache-Control:
+              schema: { type: string, example: no-store }
+            Pragma:
+              schema: { type: string, example: no-cache }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [storage_provider, external_storage_id, name_hash]
+                properties:
+                  storage_provider: { type: string, example: google_drive }
+                  external_storage_id: { type: integer }
+                  name_hash: { type: string, description: Opaque identifier for the encrypted filename }
+        '400':
+          description: File does not belong to Google Drive
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: File not found
+        '409':
+          description: Upload, account, or external storage unavailable
+        '500':
+          description: Internal error
+
+  /files/{fileId}/external-upload-session:
+    post:
+      tags: [Google Drive]
+      summary: Reconciles a pending Google upload and creates a resumable session
+      description: >
+        First checks external objects associated with the pending file. Returns
+        a completed object when there is a single valid candidate, or a resumable
+        upload session URI and ephemeral token for direct browser-to-Google Drive upload.
+        The backend does not transport file bytes.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Reconciliation and session creation result
+          headers:
+            Cache-Control:
+              schema: { type: string, example: no-store }
+            Pragma:
+              schema: { type: string, example: no-cache }
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    required: [status, session_uri, access_token]
+                    properties:
+                      status: { type: string, enum: [upload] }
+                      session_uri: { type: string, format: uri }
+                      access_token: { type: string, description: Ephemeral access token for direct upload to Google Drive }
+                  - type: object
+                    required: [status, external_file_id]
+                    properties:
+                      status: { type: string, enum: [completed] }
+                      external_file_id: { type: string }
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Origin not allowed
+        '404':
+          description: File not found
+        '409':
+          description: Upload already completed, storage unavailable, or ambiguous reconciliation
+        '502':
+          description: Failed to reconcile or create session on Google Drive
+        '500':
+          description: Internal error
+
+  /files/{fileId}/external-upload-cancel:
+    post:
+      tags: [Google Drive]
+      summary: Marks a pending Google upload for asynchronous cleanup
+      description: >
+        Records cancellation in the local control plane. The backend receives no
+        resumable session, token, FDK, or media bytes; reconciliation and any
+        external object cleanup are performed by the Garbage Collector.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '202':
+          description: Cancellation recorded for deferred cleanup
+          headers:
+            Cache-Control:
+              schema: { type: string, example: no-store }
+            Pragma:
+              schema: { type: string, example: no-cache }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [cleanup_pending] }
+        '400':
+          description: File does not belong to Google Drive
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: File not found
+        '409':
+          description: Upload already finalized or Google account unavailable
+        '500':
+          description: Internal error
+
+  /api/storage/google/accounts/{accountId}/sync-map:
+    get:
+      tags: [Google Drive]
+      summary: Fetches the Drive file map associated with an account
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Synchronization map fetched
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  files:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        external_file_id:
+                          type: string
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /api/storage/google/accounts/{accountId}/sync-cleanup:
+    post:
+      tags: [Google Drive]
+      summary: Reports files missing in the cloud to perform local soft-delete cleanup
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                missing_external_ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Cleanup completed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericMessageResponse'
+        '400':
+          description: Invalid request
+        '401':
+          description: Missing or invalid token
+        '500':
+          description: Internal error
+
+  /api/storage/targets:
+    get:
+      tags: [Storage]
+      summary: Lists local storage and all linked Google accounts
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Available storage targets and quotas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  targets:
+                    type: array
+                    items: { $ref: '#/components/schemas/StorageTarget' }
+        '401': { description: Missing or invalid token }
+
+  /api/storage/tree:
+    get:
+      tags: [Storage]
+      summary: Projects the logical tree of a storage target
+      description: Returns only encrypted metadata owned by the user; reads no bytes from the provider.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: provider, in: query, required: true, schema: { type: string, enum: [local, google_drive] } }
+        - { name: external_storage_id, in: query, schema: { type: integer, format: int64 } }
+        - { name: folder_id, in: query, schema: { type: integer, format: int64 } }
+        - { name: file_limit, in: query, schema: { type: integer, default: 50, maximum: 200 } }
+        - { name: file_offset, in: query, schema: { type: integer, default: 0 } }
+      responses:
+        '200': { description: Projected tree }
+        '400': { description: Invalid parameters }
+        '401': { description: Missing or invalid token }
+        '404': { description: Storage target or folder not found }
+
+  /files/{fileId}/storage-moves:
+    post:
+      tags: [Storage]
+      summary: Starts a physical move of an encrypted file
+      description: Reserves quota and creates a persistent job. Folders and batches are not supported in this version.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: fileId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_provider]
+              properties:
+                target_provider: { type: string, enum: [local, google_drive] }
+                target_external_storage_id: { type: integer, format: int64 }
+      responses:
+        '201': { description: Job created, content: { application/json: { schema: { $ref: '#/components/schemas/StorageMoveJob' } } } }
+        '400': { description: Invalid destination or insufficient quota }
+        '401': { description: Missing or invalid token }
+        '404': { description: File or destination not found }
+        '409': { description: "File is shared, same destination, or job already active" }
+        '502': { description: Provider unavailable }
+
+  /storage-moves/active:
+    get:
+      tags: [Storage]
+      summary: Lists storage moves still recoverable by the client
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Active jobs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  moves: { type: array, items: { $ref: '#/components/schemas/StorageMoveJob' } }
+        '401': { description: Missing or invalid token }
+
+  /storage-moves/{moveId}:
+    parameters:
+      - { name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      tags: [Storage]
+      summary: Fetches a storage move job
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Persisted state, content: { application/json: { schema: { $ref: '#/components/schemas/StorageMoveJob' } } } }
+        '404': { description: Job not found }
+    delete:
+      tags: [Storage]
+      summary: Idempotently cancels a storage move
+      description: The source remains valid. Client-known Google IDs are revalidated prior to cleanup; even without an ID, the backend tracks late reconciliation via opaque markers. Cleanup may continue after this response and never turns the backend into a file proxy.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        description: Google target IDs known only in client memory; each ID is revalidated by the backend.
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [item_id, target_external_file_id]
+                    properties:
+                      item_id: { type: integer, format: int64 }
+                      target_external_file_id: { type: string }
+      responses:
+        '200': { description: Job cancelled; the operation is idempotent and deferred cleanup may continue, content: { application/json: { schema: { $ref: '#/components/schemas/StorageMoveJob' } } } }
+        '404': { description: Job not found }
+        '409': { description: Incompatible state }
+
+  /storage-moves/{moveId}/pause:
+    post:
+      tags: [Storage]
+      summary: Pauses a storage move
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        '200': { description: Job paused, content: { application/json: { schema: { $ref: '#/components/schemas/StorageMoveJob' } } } }
+        '409': { description: Incompatible state }
+
+  /storage-moves/{moveId}/resume:
+    post:
+      tags: [Storage]
+      summary: Resumes a storage move
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        '200': { description: Job resumed, content: { application/json: { schema: { $ref: '#/components/schemas/StorageMoveJob' } } } }
+        '409': { description: Incompatible state }
+
+  /storage-moves/{moveId}/clear:
+    delete:
+      tags: [Storage]
+      summary: Removes a cleaned-up terminal move job
+      description: Returns 409 while staging files, external deletion, or late Google reconciliation remain pending. A job cannot be cleared before the GC retains enough state to discover targets materialized later.
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        '204': { description: Job removed }
+        '409': { description: Job not terminal or cleanup still pending }
+
+  /storage-moves/{moveId}/failure:
+    post:
+      tags: [Storage]
+      summary: Persists a recoverable or terminal move failure
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [error_code, stage, retryable]
+              properties:
+                error_code: { type: string, enum: [SOURCE_READ_FAILED, GOOGLE_TARGET_SESSION_FAILED, GOOGLE_TARGET_WRITE_FAILED, GOOGLE_TARGET_ACK_FAILED, LOCAL_TARGET_WRITE_FAILED, STORAGE_MOVE_NETWORK_FAILED, STORAGE_MOVE_TARGET_INCOMPLETE, STORAGE_MOVE_INVALID_STATE] }
+                stage: { type: string, enum: [prepare, source_metadata, source_read, target_session, target_write, target_ack, commit, cleanup] }
+                retryable: { type: boolean }
+                items: { type: array, items: { type: object, required: [item_id, target_external_file_id], properties: { item_id: { type: integer, format: int64 }, target_external_file_id: { type: string } } } }
+      responses:
+        '200': { description: Canonical state persisted, content: { application/json: { schema: { $ref: '#/components/schemas/StorageMoveJob' } } } }
+        '409': { description: Invalid failure or incompatible state }
+
+  /storage-moves/{moveId}/progress:
+    post:
+      tags: [Storage]
+      summary: Persists transfer progress for a move item
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [item_id, transferred_bytes]
+              properties:
+                item_id: { type: integer, format: int64 }
+                transferred_bytes: { type: integer, format: int64 }
+      responses:
+        '200': { description: Progress persisted, content: { application/json: { schema: { $ref: '#/components/schemas/StorageMoveJob' } } } }
+
+  /storage-moves/{moveId}/items/{itemId}/chunks/{chunkIndex}:
+    put:
+      tags: [Storage]
+      summary: Uploads an encrypted chunk to local staging
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: itemId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: chunkIndex, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: { schema: { type: string, format: binary } }
+      responses:
+        '200': { description: Chunk stored }
+        '400': { description: Chunk larger than 4 MiB or invalid state }
+
+  /storage-moves/{moveId}/items/{itemId}/uploaded-chunks:
+    get:
+      tags: [Storage]
+      summary: Lists locally stored move chunks
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: itemId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Chunk indices }
+
+  /storage-moves/{moveId}/items/{itemId}/source:
+    get:
+      tags: [Storage]
+      summary: Reads a local byte range or issues short-lived authorization for direct Google reads
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: itemId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: Range, in: header, schema: { type: string, example: bytes=0-4194303 } }
+      responses:
+        '200':
+          description: Google source metadata for direct browser transfer
+          headers:
+            Cache-Control:
+              schema: { type: string, example: no-store }
+            Pragma:
+              schema: { type: string, example: no-cache }
+        '206': { description: Encrypted byte range from local source; requires a single `bytes=start-end` range up to 4 MiB. }
+        '416': { description: "Invalid Range or larger than 4 MiB; returns `Content-Range: bytes */total`." }
+
+  /storage-moves/{moveId}/items/{itemId}/google-session:
+    post:
+      tags: [Storage]
+      summary: Creates a resumable upload session in the target Google root folder
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: itemId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Session URI and short-lived authorization; never persisted or logged
+          headers:
+            Cache-Control:
+              schema: { type: string, example: no-store }
+            Pragma:
+              schema: { type: string, example: no-cache }
+        '502': { description: Google Drive unavailable }
+
+  /storage-moves/{moveId}/items/{itemId}/target-uploaded:
+    post:
+      tags: [Storage]
+      summary: Acknowledges an uploaded target
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: itemId, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target_external_file_id: { type: string, description: Required for a Google target; omitted for a local target. }
+      responses:
+        '200': { description: Idempotent ACK with canonical state, content: { application/json: { schema: { $ref: '#/components/schemas/StorageMoveJob' } } } }
+        '409': { description: "Target missing, mismatched, or invalid" }
+
+  /storage-moves/{moveId}/reconcile:
+    post:
+      tags: [Storage]
+      summary: Reconciles Google targets after interruption
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        '200': { description: Reconciled state, content: { application/json: { schema: { $ref: '#/components/schemas/StorageMoveJob' } } } }
+        '502': { description: Failed to query Google Drive }
+
+  /storage-moves/{moveId}/complete:
+    post:
+      tags: [Storage]
+      summary: Validates the target and atomically switches the file provider
+      security: [{ bearerAuth: [] }]
+      parameters: [{ name: moveId, in: path, required: true, schema: { type: integer, format: int64 } }]
+      responses:
+        '200': { description: Commit completed or asynchronous cleanup scheduled, content: { application/json: { schema: { $ref: '#/components/schemas/StorageMoveJob' } } } }
+        '400': { description: Incomplete target }
+        '409': { description: Incompatible state }
+        '500': { description: Internal commit failure; filesystem details are not exposed }

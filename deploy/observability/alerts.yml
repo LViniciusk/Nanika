@@ -1,0 +1,26 @@
+groups:
+  - name: nanika-access
+    rules:
+      - alert: NanikaMetricsUnavailable
+        expr: up{job="nanika"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Prometheus não consegue coletar métricas do Nanika
+
+      - alert: NanikaFileAccessFailures
+        expr: |
+          (
+            sum by (provider, view) (increase(nanika_file_access_duration_seconds_count{result=~"reauth_required|server_error"}[10m]))
+            /
+            clamp_min(sum by (provider, view) (increase(nanika_file_access_duration_seconds_count[10m])), 1)
+          ) > 0.10
+          and
+          sum by (provider, view) (increase(nanika_file_access_duration_seconds_count{result=~"reauth_required|server_error"}[10m])) >= 3
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Falhas sustentadas na abertura de arquivos
+          description: Confira os resultados de OAuth e os erros HTTP do provedor no painel Nanika.

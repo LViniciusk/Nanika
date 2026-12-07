@@ -1,0 +1,25 @@
+# Template de workflow. Copie para .github/workflows/prod-smoke.yml
+# usando um token/credencial com escopo 'workflow'.
+
+name: Production Smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ develop ]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Production smoke checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run production smoke
+        run: bash deploy/prod/smoke.sh

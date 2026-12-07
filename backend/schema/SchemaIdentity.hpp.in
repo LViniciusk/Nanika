@@ -1,0 +1,15 @@
+#pragma once
+#include <string>
+#include <string_view>
+
+namespace SchemaIdentity {
+inline constexpr int version = @schema_version@;
+inline constexpr char name[] = "@schema_name@";
+inline constexpr std::string_view baseline_sql_parts[] = {
+@schema_sql_parts@};
+inline std::string baseline_sql() {
+    std::string out;
+    for (const auto part : baseline_sql_parts) out.append(part);
+    return out;
+}
+}

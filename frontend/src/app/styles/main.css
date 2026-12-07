@@ -1,0 +1,567 @@
+/* ================================================================
+   Nanika — Global Design System
+   Base design tokens and File Explorer-inspired dark theme.
+   ================================================================ */
+
+/* === RESET === */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  font-family:
+    'Roboto',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-size: 14px;
+  color: var(--text-primary);
+  background-color: var(--bg-main);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+}
+
+#app {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+body:has(.default-shell),
+body:has(.vault-layout),
+body:has(.pubshare-shell) {
+  overflow: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.selection-box {
+  position: fixed;
+  background-color: rgba(66, 133, 244, 0.2);
+  border: 1px solid rgba(66, 133, 244, 0.5);
+  pointer-events: none;
+  z-index: 100;
+}
+
+/* === CSS CUSTOM PROPERTIES — Design Tokens === */
+:root,
+:root[data-theme='default'] {
+  /* ---- Colors: Google Blue Palette ---- */
+  --blue-50: #e8f0fe;
+  --blue-100: #d2e3fc;
+  --blue-200: #aecbfa;
+  --blue-300: #8ab4f8;
+  --blue-400: #669df6;
+  --blue-500: #4285f4;
+  --blue-600: #1a73e8;
+  --blue-700: #1967d2;
+  --blue-800: #185abc;
+  --blue-900: #174ea6;
+
+  /* ---- Colors: Google Red ---- */
+  --red-500: #ea4335;
+  --red-600: #d93025;
+  --red-50: #fce8e6;
+
+  /* ---- Colors: Google Green ---- */
+  --green-500: #34a853;
+  --green-600: #1e8e3e;
+  --green-50: #e6f4ea;
+
+  /* ---- Colors: Google Yellow ---- */
+  --yellow-500: #fbbc04;
+  --yellow-600: #f9ab00;
+
+  /* ---- Colors: Grays ---- */
+  --gray-50: #f8fafd;
+  --gray-100: #f1f3f4;
+  --gray-200: #e8eaed;
+  --gray-300: #dadce0;
+  --gray-400: #bdc1c6;
+  --gray-500: #9aa0a6;
+  --gray-600: #5f6368;
+  --gray-700: #3c4043;
+  --gray-800: #202124;
+  --gray-900: #1a1a1a;
+
+  /* ---- Semantic Tokens ---- */
+  --text-primary: var(--gray-800);
+  --text-secondary: var(--gray-600);
+  --text-disabled: var(--gray-400);
+  --bg-main: var(--gray-50);
+  --bg-surface: #ffffff;
+  --bg-hover: var(--gray-100);
+  --bg-selected: var(--blue-50);
+  --border-color: var(--gray-300);
+  --divider-color: var(--gray-200);
+
+  /* ---- Primary Action ---- */
+  --primary: var(--blue-600);
+  --primary-hover: var(--blue-700);
+  --primary-active: var(--blue-800);
+  --primary-light: var(--blue-50);
+
+  /* ---- Elevation (Google Material Shadows) ---- */
+  --shadow-1: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+  --shadow-2: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 2px 6px 2px rgba(60, 64, 67, 0.15);
+  --shadow-3: 0 1px 3px 0 rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15);
+  --shadow-4: 0 2px 4px -1px rgba(60, 64, 67, 0.3), 0 8px 16px 4px rgba(60, 64, 67, 0.15);
+
+  /* ---- Layout ---- */
+  --topbar-height: 64px;
+  --sidebar-width: 256px;
+
+  /* ---- Border Radius ---- */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* ---- Transitions ---- */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Windows File Explorer-inspired semantic palette. */
+:root[data-theme='default'] {
+  --default-window-bg: #191919;
+  --default-titlebar-bg: #202020;
+  --default-toolbar-bg: #202020;
+  --default-sidebar-bg: #1b1b1b;
+  --default-content-bg: #191919;
+  --default-surface: #202020;
+  --default-text: #f3f3f3;
+  --default-muted: #b8b8b8;
+  --default-accent: #f3f3f3; /* Monochrome accent: blue is reserved for selection borders. */
+  --default-hover: #2d2d2d;
+  --default-border: #383838;
+  --default-border-strong: #4a4a4a;
+  --default-workspace-border-strong: #555555;
+  --default-workspace-bg: #191919;
+  --default-workspace-surface: #202020;
+  --default-workspace-surface-alt: #252525;
+  --default-workspace-text: #f3f3f3;
+  --default-workspace-muted: #b8b8b8;
+  --default-workspace-border: #383838;
+  --default-workspace-hover: #2d2d2d;
+  --default-workspace-selected: #263b4d;
+  --default-workspace-selected-border: #60a5d8;
+  --default-item-selected-bg: #333333;
+  --default-item-selected-border: #6b6b6b;
+  --default-context-bg: #2b2b2b;
+  --default-context-border: #474747;
+  --default-context-hover: #3a3a3a;
+  --default-tile-bg: #1b1b1b;
+  --default-thumbnail-bg: #141414;
+  --default-folder: #f4b41a;
+  --default-folder-highlight: #ffd66b;
+  --default-media-border: #555555;
+  --default-grid-preview-border: #555555;
+  --default-grid-preview-bg: #141414;
+  --default-lock-size: 32px;
+  --default-workspace-radius: 0;
+  --default-context-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --default-grid-tile-width: 148px;
+  --default-grid-tile-height: 144px;
+  --default-grid-preview-width: 140px;
+  --default-grid-preview-height: 92px;
+  --default-grid-label-width: calc(var(--default-grid-tile-width) - 12px);
+  --default-grid-label-height: 46px;
+  --default-folder-stage-width: 84px;
+  --default-folder-stage-height: 62px;
+  --default-folder-art-scale: 1.85;
+  --default-folder-art-offset-y: 3px;
+  --default-folder-thumbnail-width: 95px;
+  --default-folder-thumbnail-height: 58px;
+  --default-folder-thumbnail-offset-y: 5px;
+  --bg-main: var(--default-window-bg);
+  --bg-surface: var(--default-surface);
+  --text-primary: var(--default-text);
+  --text-secondary: var(--default-muted);
+  --primary: var(--default-accent);
+  --primary-hover: #d0d0d0;
+  --border-color: var(--default-border);
+  --divider-color: var(--default-border);
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-full: 0;
+}
+
+/* Authentication and onboarding use the same theme contract as the drive. */
+:root[data-theme='default'] .auth-page {
+  --auth-bg: var(--default-window-bg);
+  --auth-surface: var(--default-context-bg);
+  --auth-surface-alt: var(--default-workspace-surface-alt);
+  --auth-text: var(--default-workspace-text);
+  --auth-muted: var(--default-workspace-muted);
+  --auth-border: var(--default-context-border);
+  --auth-accent: var(--default-accent);
+}
+
+:root[data-theme='default'] .auth-page {
+  background: var(--auth-bg) !important;
+}
+
+:root[data-theme='default'] .auth-page :is(.login-card, .callback-card, .setup-card) {
+  background: var(--auth-surface) !important;
+  color: var(--auth-text) !important;
+  border: 1px solid var(--auth-border);
+  border-radius: var(--default-workspace-radius);
+  box-shadow: var(--default-context-shadow);
+}
+
+:root[data-theme='default']
+  .auth-page
+  :is(
+    h1,
+    h2,
+    .form-title,
+    .callback-text,
+    .header h1,
+    .signin-text,
+    .subtitle,
+    .description,
+    .link-text,
+    .footer-text,
+    .form-group label
+  ) {
+  color: var(--auth-text) !important;
+}
+
+:root[data-theme='default']
+  .auth-page
+  :is(.callback-subtext, .link-text, .subtitle, .description, .footer-text) {
+  color: var(--auth-muted) !important;
+}
+
+:root[data-theme='default'] .auth-page :is(.input-group, .form-group input, .avatar-upload-label) {
+  background: var(--auth-surface-alt) !important;
+  border-color: var(--auth-border) !important;
+  color: var(--auth-text) !important;
+}
+
+:root[data-theme='default'] .auth-page :is(.input-group input, .form-group input) {
+  color: var(--auth-text) !important;
+}
+
+:root[data-theme='default'] .auth-page :is(.primary-btn, .submit-btn, .retry-btn) {
+  background: var(--auth-accent) !important;
+  border-color: var(--auth-border) !important;
+  color: #10202d !important;
+}
+
+:root[data-theme='default'] .auth-page :is(.google-signin-btn, .email-signin-btn) {
+  background: var(--auth-surface-alt) !important;
+  border-color: var(--auth-border) !important;
+  color: var(--auth-text) !important;
+}
+
+:root[data-theme='default'] .auth-page :is(.logo-icon, .header .icon, .input-icon, .shield-icon) {
+  color: var(--auth-accent) !important;
+}
+
+:root[data-theme='default'] .auth-page .link-text a {
+  color: var(--auth-text) !important;
+}
+
+:root[data-theme='default'] .auth-page .link-text a:hover {
+  color: var(--auth-text) !important;
+  text-decoration: underline;
+}
+
+:root[data-theme='default'] .auth-page .input-group:focus-within,
+:root[data-theme='default'] .auth-page .form-group input:focus {
+  border-color: var(--auth-border) !important;
+}
+
+:root[data-theme='default'] .auth-page .avatar-upload-label:hover {
+  background: var(--default-context-hover) !important;
+  border-color: var(--auth-border) !important;
+  color: var(--auth-text) !important;
+}
+
+:root[data-theme='default'] .auth-page .avatar-upload-label.has-image {
+  border-color: var(--auth-border) !important;
+}
+
+:root[data-theme='default'] .auth-page .secondary-btn {
+  background: transparent !important;
+  border-color: var(--auth-border) !important;
+  color: var(--auth-text) !important;
+}
+
+:root[data-theme='default'] .auth-page .loading-bar-inner {
+  background: var(--auth-text) !important;
+}
+
+/* Exceção visual aprovada: banner de erro com paleta dark do tema default. */
+:root[data-theme='default'] .auth-page .error-banner {
+  background: #3a1f1f !important;
+  color: #f28b82 !important;
+  box-shadow: inset 0 0 0 1px #6b2b2b;
+}
+
+:root[data-theme='default'] .auth-page .error-banner .material-symbols-outlined {
+  color: #f28b82 !important;
+}
+
+/* Default theme overlays and dialogs. */
+:root[data-theme='default'] :is(.dialog-backdrop, .modal-backdrop) {
+  background: rgba(0, 0, 0, 0.58) !important;
+}
+
+:root[data-theme='default'] :is(.dialog-card, .modal-content, .settings-modal) {
+  background: var(--default-context-bg) !important;
+  border: 1px solid var(--default-context-border) !important;
+  border-radius: var(--default-workspace-radius) !important;
+  box-shadow: var(--default-context-shadow) !important;
+  color: var(--default-workspace-text) !important;
+}
+
+:root[data-theme='default']
+  :is(.dialog-title, .modal-header h2, .modal-header h3, .section-title, .file-info) {
+  color: var(--default-workspace-text) !important;
+}
+
+:root[data-theme='default'] :is(.dialog-message, .modal-body p, .section-desc, .loading-state) {
+  color: var(--default-workspace-muted) !important;
+}
+
+:root[data-theme='default'] :is(.modal-header, .modal-footer) {
+  border-color: var(--default-context-border) !important;
+  background: var(--default-workspace-surface) !important;
+}
+
+:root[data-theme='default'] :is(.dialog-input, .form-group input) {
+  background: var(--default-workspace-surface-alt) !important;
+  border-color: var(--default-context-border) !important;
+  color: var(--default-workspace-text) !important;
+}
+
+:root[data-theme='default'] :is(.dialog-input, .form-group input):focus {
+  border-color: var(--default-workspace-muted) !important;
+  outline: none;
+}
+
+:root[data-theme='default']
+  :is(.close-btn, .cancel-btn, .dialog-btn:not(.confirm-btn):not(.confirm-pill-btn)) {
+  color: var(--default-workspace-muted) !important;
+}
+
+:root[data-theme='default']
+  :is(.close-btn, .cancel-btn, .dialog-btn:not(.confirm-btn):not(.confirm-pill-btn)):hover:not(
+    :disabled
+  ) {
+  background: var(--default-context-hover) !important;
+  color: var(--default-workspace-text) !important;
+}
+
+:root[data-theme='default']
+  :is(.confirm-btn, .unlock-btn, .btn-primary, .generate-btn, .action-btn-primary) {
+  background: var(--default-accent) !important;
+  color: #10202d !important;
+}
+
+:root[data-theme='default']
+  :is(.confirm-btn, .unlock-btn, .btn-primary, .generate-btn, .action-btn-primary):hover:not(
+    :disabled
+  ) {
+  background: #d0d0d0 !important;
+  color: #10202d !important;
+}
+
+:root[data-theme='default'] :is(.picker-btn.primary, .rename-btn.primary, .storage-move-primary) {
+  background: var(--default-accent) !important;
+  border-color: var(--default-accent) !important;
+  color: #10202d !important;
+}
+
+:root[data-theme='default']
+  :is(.picker-btn.primary, .rename-btn.primary, .storage-move-primary):hover:not(:disabled) {
+  background: #d0d0d0 !important;
+  border-color: #d0d0d0 !important;
+  color: #10202d !important;
+}
+
+:root[data-theme='default'] .confirm-pill-btn {
+  background: var(--default-accent) !important;
+  color: #10202d !important;
+  border-radius: 0 !important;
+}
+
+:root[data-theme='default'] .confirm-pill-btn:hover:not(:disabled) {
+  background: #d0d0d0 !important;
+  color: #10202d !important;
+}
+
+:root[data-theme='default'] .error-msg {
+  color: #f28b82 !important;
+}
+
+/* === SCROLLBAR (Webkit) === */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--gray-400);
+  border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gray-500);
+}
+
+/* === MATERIAL SYMBOLS DEFAULTS === */
+.material-symbols-outlined {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  overflow: hidden;
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
+  user-select: none;
+}
+
+/* Redimensionamento de colunas e painéis no estilo Explorer. */
+body.col-resizing,
+body.col-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* Tema Explorer: superfícies e menus sem cantos arredondados. */
+:root[data-theme='default']
+  :is(
+    .action-menu,
+    .submenu,
+    .transfer-card,
+    .transfer-group,
+    .transfers-popup-wrapper,
+    .transfers-popup-header,
+    .dialog-card,
+    .modal-content,
+    .settings-modal,
+    .share-modal,
+    .shortcuts-dialog,
+    .details-pane,
+    .storage-target-picker,
+    .picker
+  ) {
+  border-radius: 0 !important;
+}
+
+/* ================================================================
+   NotFoundPage compatibility styles
+   ================================================================ */
+:root {
+  --color-surface: var(--bg-surface);
+  --color-border: var(--border-color);
+  --color-text-muted: var(--text-secondary);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-warning: var(--yellow-500);
+  --color-danger: var(--red-500);
+}
+
+.card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.badge-warning {
+  background-color: rgba(251, 191, 36, 0.15);
+  color: var(--color-warning);
+}
+
+.badge-danger {
+  background-color: rgba(248, 113, 113, 0.15);
+  color: var(--color-danger);
+}
+
+.btn {
+  display: inline-block;
+  background-color: var(--color-primary);
+  color: #10202d;
+  padding: 0.5rem 1rem;
+  border-radius: 0;
+  text-decoration: none;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background-color: var(--color-primary-hover);
+}
+
+.drive-operation-message {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex: 0 0 auto;
+  margin: 0.5rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.375rem;
+  overflow-wrap: anywhere;
+}
+
+.drive-operation-message button {
+  flex-shrink: 0;
+  color: inherit;
+}
