@@ -1,0 +1,406 @@
+{
+  "100000": {
+    "before": {
+      "size": 63676416,
+      "plans": {
+        "tree": {
+          "median_ms": 0.476,
+          "blocks": 29,
+          "nodes": [
+            "Limit",
+            "Index Scan files_pkey",
+            "Seq Scan"
+          ]
+        },
+        "dense": {
+          "median_ms": 0.17,
+          "blocks": 7,
+          "nodes": [
+            "Limit",
+            "Index Scan files_pkey"
+          ]
+        },
+        "sparse": {
+          "median_ms": 0.222,
+          "blocks": 17,
+          "nodes": [
+            "Limit",
+            "Sort",
+            "Index Scan idx_files_user_folder_complete"
+          ]
+        },
+        "preview": {
+          "median_ms": 3.136,
+          "blocks": 1139,
+          "nodes": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan folders_pkey",
+            "Limit",
+            "Sort",
+            "Index Scan idx_files_user_folder_complete"
+          ]
+        },
+        "trash": {
+          "median_ms": 30.017,
+          "blocks": 5922,
+          "nodes": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan files_pkey",
+            "Memoize",
+            "Index Scan folders_pkey"
+          ]
+        },
+        "depth": {
+          "median_ms": 2.802,
+          "blocks": 3003,
+          "nodes": [
+            "Aggregate",
+            "Recursive Union",
+            "Index Scan folders_pkey",
+            "Nested Loop",
+            "WorkTable Scan",
+            "Index Scan folders_pkey",
+            "CTE Scan"
+          ]
+        }
+      },
+      "1": {
+        "tps": 34.475225,
+        "latency average": 29.006
+      },
+      "8": {
+        "tps": 128.193141,
+        "latency average": 62.406
+      },
+      "pool": [
+        {
+          "pool": 2,
+          "operations": 120,
+          "total_us": 40142,
+          "p95_wait_us": 11200,
+          "max_wait_us": 29355,
+          "timeouts": 0
+        },
+        {
+          "pool": 4,
+          "operations": 120,
+          "total_us": 35471,
+          "p95_wait_us": 5395,
+          "max_wait_us": 19627,
+          "timeouts": 0
+        },
+        {
+          "pool": 8,
+          "operations": 120,
+          "total_us": 35908,
+          "p95_wait_us": 6,
+          "max_wait_us": 120,
+          "timeouts": 0
+        }
+      ]
+    },
+    "after": {
+      "size": 66510848,
+      "plans": {
+        "tree": {
+          "median_ms": 0.478,
+          "blocks": 29,
+          "nodes": [
+            "Limit",
+            "Index Scan files_pkey",
+            "Seq Scan"
+          ]
+        },
+        "dense": {
+          "median_ms": 0.14,
+          "blocks": 7,
+          "nodes": [
+            "Limit",
+            "Index Scan files_pkey"
+          ]
+        },
+        "sparse": {
+          "median_ms": 0.128,
+          "blocks": 15,
+          "nodes": [
+            "Limit",
+            "Index Scan idx_files_user_folder_complete"
+          ]
+        },
+        "preview": {
+          "median_ms": 0.858,
+          "blocks": 437,
+          "nodes": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan folders_pkey",
+            "Limit",
+            "Index Scan idx_files_user_folder_complete"
+          ]
+        },
+        "trash": {
+          "median_ms": 1.798,
+          "blocks": 1533,
+          "nodes": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan idx_files_trash_cursor",
+            "Memoize",
+            "Index Scan folders_pkey"
+          ]
+        },
+        "depth": {
+          "median_ms": 2.864,
+          "blocks": 3003,
+          "nodes": [
+            "Aggregate",
+            "Recursive Union",
+            "Index Scan folders_pkey",
+            "Nested Loop",
+            "WorkTable Scan",
+            "Index Scan folders_pkey",
+            "CTE Scan"
+          ]
+        }
+      },
+      "1": {
+        "tps": 206.51647,
+        "latency average": 4.842
+      },
+      "8": {
+        "tps": 663.663777,
+        "latency average": 12.054
+      },
+      "pool": [
+        {
+          "pool": 2,
+          "operations": 120,
+          "total_us": 46016,
+          "p95_wait_us": 10077,
+          "max_wait_us": 28395,
+          "timeouts": 0
+        },
+        {
+          "pool": 4,
+          "operations": 120,
+          "total_us": 32826,
+          "p95_wait_us": 7738,
+          "max_wait_us": 16216,
+          "timeouts": 0
+        },
+        {
+          "pool": 8,
+          "operations": 120,
+          "total_us": 33435,
+          "p95_wait_us": 12,
+          "max_wait_us": 34,
+          "timeouts": 0
+        }
+      ]
+    }
+  },
+  "1000000": {
+    "before": {
+      "size": 611196928,
+      "plans": {
+        "tree": {
+          "median_ms": 0.435,
+          "blocks": 30,
+          "nodes": [
+            "Limit",
+            "Index Scan files_pkey",
+            "Seq Scan"
+          ]
+        },
+        "dense": {
+          "median_ms": 0.175,
+          "blocks": 8,
+          "nodes": [
+            "Limit",
+            "Index Scan files_pkey"
+          ]
+        },
+        "sparse": {
+          "median_ms": 0.52,
+          "blocks": 113,
+          "nodes": [
+            "Limit",
+            "Sort",
+            "Index Scan idx_files_user_folder_complete"
+          ]
+        },
+        "preview": {
+          "median_ms": 10.698,
+          "blocks": 10740,
+          "nodes": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan folders_pkey",
+            "Limit",
+            "Sort",
+            "Index Scan idx_files_user_folder_complete"
+          ]
+        },
+        "trash": {
+          "median_ms": 338.628,
+          "blocks": 45433,
+          "nodes": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan files_pkey",
+            "Memoize",
+            "Index Scan folders_pkey"
+          ]
+        },
+        "depth": {
+          "median_ms": 2.795,
+          "blocks": 3003,
+          "nodes": [
+            "Aggregate",
+            "Recursive Union",
+            "Index Scan folders_pkey",
+            "Nested Loop",
+            "WorkTable Scan",
+            "Index Scan folders_pkey",
+            "CTE Scan"
+          ]
+        }
+      },
+      "1": {
+        "tps": 3.031287,
+        "latency average": 329.893
+      },
+      "8": {
+        "tps": 13.970017,
+        "latency average": 572.655
+      },
+      "pool": [
+        {
+          "pool": 2,
+          "operations": 120,
+          "total_us": 56172,
+          "p95_wait_us": 10411,
+          "max_wait_us": 38916,
+          "timeouts": 0
+        },
+        {
+          "pool": 4,
+          "operations": 120,
+          "total_us": 39844,
+          "p95_wait_us": 7701,
+          "max_wait_us": 19796,
+          "timeouts": 0
+        },
+        {
+          "pool": 8,
+          "operations": 120,
+          "total_us": 45563,
+          "p95_wait_us": 6,
+          "max_wait_us": 84,
+          "timeouts": 0
+        }
+      ]
+    },
+    "after": {
+      "size": 642220032,
+      "plans": {
+        "tree": {
+          "median_ms": 0.436,
+          "blocks": 30,
+          "nodes": [
+            "Limit",
+            "Index Scan files_pkey",
+            "Seq Scan"
+          ]
+        },
+        "dense": {
+          "median_ms": 0.181,
+          "blocks": 11,
+          "nodes": [
+            "Limit",
+            "Index Scan idx_files_user_folder_complete"
+          ]
+        },
+        "sparse": {
+          "median_ms": 0.506,
+          "blocks": 106,
+          "nodes": [
+            "Limit",
+            "Index Scan idx_files_user_folder_complete"
+          ]
+        },
+        "preview": {
+          "median_ms": 1.152,
+          "blocks": 437,
+          "nodes": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan folders_pkey",
+            "Limit",
+            "Index Scan idx_files_user_folder_complete"
+          ]
+        },
+        "trash": {
+          "median_ms": 1.877,
+          "blocks": 1533,
+          "nodes": [
+            "Limit",
+            "Nested Loop",
+            "Index Scan idx_files_trash_cursor",
+            "Memoize",
+            "Index Scan folders_pkey"
+          ]
+        },
+        "depth": {
+          "median_ms": 2.738,
+          "blocks": 3003,
+          "nodes": [
+            "Aggregate",
+            "Recursive Union",
+            "Index Scan folders_pkey",
+            "Nested Loop",
+            "WorkTable Scan",
+            "Index Scan folders_pkey",
+            "CTE Scan"
+          ]
+        }
+      },
+      "1": {
+        "tps": 189.417714,
+        "latency average": 5.279
+      },
+      "8": {
+        "tps": 610.661879,
+        "latency average": 13.101
+      },
+      "pool": [
+        {
+          "pool": 2,
+          "operations": 120,
+          "total_us": 50852,
+          "p95_wait_us": 15565,
+          "max_wait_us": 38192,
+          "timeouts": 0
+        },
+        {
+          "pool": 4,
+          "operations": 120,
+          "total_us": 42916,
+          "p95_wait_us": 9625,
+          "max_wait_us": 19897,
+          "timeouts": 0
+        },
+        {
+          "pool": 8,
+          "operations": 120,
+          "total_us": 41593,
+          "p95_wait_us": 4,
+          "max_wait_us": 7,
+          "timeouts": 0
+        }
+      ]
+    }
+  }
+}

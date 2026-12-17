@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: Nanika
+    type: file
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/nanika-dashboards

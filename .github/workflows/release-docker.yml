@@ -1,0 +1,90 @@
+name: Release Docker Images
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Optional release tag (e.g. v0.1.0) to tag images with
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: nanika-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { key: backend, image: backend, context: ".", mode: "" }
+          - { key: public, image: frontend, context: ./frontend, mode: public }
+          - { key: private_ui, image: frontend, context: ./frontend, mode: self-hosted }
+    outputs:
+      backend: ${{ steps.digest.outputs.backend }}
+      public: ${{ steps.digest.outputs.public }}
+      private_ui: ${{ steps.digest.outputs.private_ui }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: image
+        env:
+          OWNER: ${{ github.repository_owner }}
+          IMAGE: ${{ matrix.image }}
+        run: echo "name=ghcr.io/${OWNER,,}/nanika-$IMAGE" >> "$GITHUB_OUTPUT"
+      - name: Build candidate by digest only
+        id: candidate
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          platforms: linux/amd64,linux/arm64
+          build-args: ${{ matrix.mode && format('VITE_DEPLOYMENT_MODE={0}', matrix.mode) || '' }}
+          outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=GPL-3.0-only
+          cache-from: type=gha,scope=docker-${{ matrix.key }}
+          cache-to: type=gha,mode=max,scope=docker-${{ matrix.key }}
+      - id: digest
+        env:
+          KEY: ${{ matrix.key }}
+          DIGEST: ${{ steps.candidate.outputs.digest }}
+        run: echo "$KEY=$DIGEST" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Validate the complete set before assigning release tags
+        env:
+          OWNER: ${{ github.repository_owner }}
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          BACKEND: ${{ needs.build.outputs.backend }}
+          PUBLIC_UI: ${{ needs.build.outputs.public }}
+          PRIVATE_UI: ${{ needs.build.outputs.private_ui }}
+        run: bash deploy/promote-images.sh

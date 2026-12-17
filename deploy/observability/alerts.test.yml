@@ -1,0 +1,26 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 1m
+tests:
+  - name: Recusas de renovação OAuth acionam o alerta de acesso
+    interval: 1m
+    input_series:
+      - series: 'nanika_file_access_duration_seconds_count{view="private",provider="google_drive",result="success"}'
+        values: '0+10x15'
+      - series: 'nanika_file_access_duration_seconds_count{view="private",provider="google_drive",result="reauth_required"}'
+        values: '0+2x15'
+      - series: 'nanika_file_access_duration_seconds_count{view="shared",provider="local",result="success"}'
+        values: '0+10x15'
+      - series: 'nanika_file_access_duration_seconds_count{view="shared",provider="local",result="rejected"}'
+        values: '0+10x15'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: NanikaFileAccessFailures
+        exp_alerts:
+          - exp_labels:
+              provider: google_drive
+              view: private
+              severity: warning
+            exp_annotations:
+              summary: Falhas sustentadas na abertura de arquivos
+              description: Confira os resultados de OAuth e os erros HTTP do provedor no painel Nanika.

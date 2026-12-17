@@ -1,0 +1,133 @@
+{
+  "metadata": {
+    "title": "Angular Kasumi Cryptographic Reference Golden Vectors",
+    "provenance": "Characterized by direct execution of Angular KasumiCryptoService and crypto.worker.ts via frontend/src/app/core/crypto/crypto-golden-characterization.spec.ts in Angular TestBed/Karma (ChromeHeadless)",
+    "reference_angular_commit": "d99f93473eb1ebc8bd5e8d08783008cf1250b833",
+    "base_commit": "c221bc2932be4091f3424bf75460bb0a08264c30",
+    "crypto_library": "libsodium-wrappers-sumo 0.8.4",
+    "parameters": {
+      "NONCE_SIZE": 24,
+      "MAC_SIZE": 16,
+      "KEY_SIZE": 32,
+      "VAULT_KEY_SIZE": 32,
+      "SALT_HASH_SIZE": 16,
+      "ARGON2_OPSLIMIT": 2,
+      "ARGON2_MEMLIMIT": 67108864,
+      "ARGON2_ALG": "ARGON2ID13"
+    },
+    "generated_at": "2026-10-28T11:54:13.127Z"
+  },
+  "email_normalization": [
+    {
+      "input": "  User.NAME@Example.COM  ",
+      "expected": "user.name@example.com"
+    },
+    {
+      "input": "\tUSER@DOMAIN.TEST\n",
+      "expected": "user@domain.test"
+    },
+    {
+      "input": "contato@nanika.io",
+      "expected": "contato@nanika.io"
+    },
+    {
+      "input": "  joão.silva@provedor.com.br ",
+      "expected": "joão.silva@provedor.com.br"
+    }
+  ],
+  "argon2id_master_key": [
+    {
+      "id": "standard",
+      "description": "Standard passphrase and clean email",
+      "passphrase": "minha-frase-ultra-segura-123!",
+      "email": "usuario@nanika.test",
+      "normalized_email": "usuario@nanika.test",
+      "salt_hash_hex": "b83c98e4ef3c1bf822518990580c5079",
+      "master_key_hex": "b09ae34b9e2ef82682ec92a28f97ef6c09d343319ad5cdc2f7b3776f1f21ce6a",
+      "master_key_base64": "sJrjS54u+CaC7JKij5fvbAnTQzGa1c3C97N3bx8hzmo="
+    },
+    {
+      "id": "whitespace_uppercase_email",
+      "description": "Passphrase with email containing uppercase letters and padding spaces",
+      "passphrase": "Correct Horse Battery Staple 2026",
+      "email": "   Alice.Bob@Example.COM   ",
+      "normalized_email": "alice.bob@example.com",
+      "salt_hash_hex": "c975639d3dc3c095b0518ce895a78a92",
+      "master_key_hex": "25ce492bd111e419ecbeaf5e80c00a5e833313e45c86c3012eda0a1154003423",
+      "master_key_base64": "Jc5JK9ER5Bnsvq9egMAKXoMzE+RchsMBLtoKEVQANCM="
+    },
+    {
+      "id": "unicode_emoji_passphrase",
+      "description": "Unicode passphrase with Portuguese accents and emojis",
+      "passphrase": "FraseSecreta🔒2026! Ção ü é 🔑",
+      "email": "josé.silva@domínio.com.br",
+      "normalized_email": "josé.silva@domínio.com.br",
+      "salt_hash_hex": "899540ee5869342cca63d40e37b9ecba",
+      "master_key_hex": "c69d41d80d1f6481839a24251ad23c7a17b3ee108ebae4d42591db45212f00cb",
+      "master_key_base64": "xp1B2A0fZIGDmiQlGtI8ehez7hCOuuTUJZHbRSEvAMs="
+    }
+  ],
+  "hash_name": [
+    {
+      "input": "documento.pdf",
+      "digest_hex": "c2a5d618d06c81ef87c5f257a1b00b9c71b26a8b23166d39a3577920bfcddd72",
+      "base64_urlsafe_no_padding": "wqXWGNBsge-HxfJXobALnHGyaosjFm05o1d5IL_N3XI"
+    },
+    {
+      "input": "relatório_financeiro_2026_🔒.pdf",
+      "digest_hex": "e97176f877d88c30dc9f4e1592411b95160fdcd96662d2b8504be30d8355d079",
+      "base64_urlsafe_no_padding": "6XF2-HfYjDDcn04VkkEblRYP3NlmYtK4UEvjDYNV0Hk"
+    },
+    {
+      "input": "pasta/subpasta/arquivo secreto.txt",
+      "digest_hex": "e834fca90334988d6672c780aa5f1d96e08224cf2bedaa37800ff0d18241300c",
+      "base64_urlsafe_no_padding": "6DT8qQM0mI1mcseAql8dluCCJM8r7ao3gA_w0YJBMAw"
+    }
+  ],
+  "xchacha20_poly1305_name_encryption": [
+    {
+      "id": "ascii_filename",
+      "plaintext": "documento.pdf",
+      "key_hex": "2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a",
+      "nonce_hex": "070707070707070707070707070707070707070707070707",
+      "mac_hex": "894746d738fd1b32075edc3f15be9953",
+      "ciphertext_base64_urlsafe": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHiUdG1zj9GzIHXtw_Fb6ZU6eDNtGQcMZLx_9Gx64"
+    },
+    {
+      "id": "unicode_filename",
+      "plaintext": "relatório_financeiro_2026_🔒.pdf",
+      "key_hex": "2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a",
+      "nonce_hex": "070707070707070707070707070707070707070707070707",
+      "mac_hex": "1805f423979b74cf7caf0f691dff3275",
+      "ciphertext_base64_urlsafe": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHGAX0I5ebdM98rw9pHf8ydbGJOcWJ1htNwb5pxaFYvcwE1nMFDW8PRYCpnok5It5Vy0tL"
+    },
+    {
+      "id": "vault_key_base64",
+      "plaintext": "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+      "key_hex": "2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a2a",
+      "nonce_hex": "070707070707070707070707070707070707070707070707",
+      "mac_hex": "1b5447b144610fcc6beb3519348d16cb",
+      "ciphertext_base64_urlsafe": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHG1RHsURhD8xr6zUZNI0Wy46oEN2wb_kO5rtVl4dhmss-gUgbOFp8Df_1jEno4hVI9GtBUT_ymHn3B0N3"
+    }
+  ],
+  "vault_key_wrapping": [
+    {
+      "id": "standard_wrap",
+      "description": "Standard 32-byte sequential Vault Key wrapped with standard Master Key",
+      "vault_key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "vault_key_base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "master_key_hex": "b09ae34b9e2ef82682ec92a28f97ef6c09d343319ad5cdc2f7b3776f1f21ce6a",
+      "nonce_hex": "0102030405060708090a0b0c0d0e0f101112131415161718",
+      "wrapped_base64_urlsafe": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcY6VdFI_SU73IJfG31LOpYnexSiVyukgWKvBGd8OwA8AV5P02CZOhmxJwRc6ldtg0C_gCX-uy3MWal4gC9"
+    },
+    {
+      "id": "unicode_master_key_wrap",
+      "description": "Constant 0x5A Vault Key wrapped with Unicode-derived Master Key",
+      "vault_key_hex": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+      "vault_key_base64": "WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlo=",
+      "master_key_hex": "c69d41d80d1f6481839a24251ad23c7a17b3ee108ebae4d42591db45212f00cb",
+      "nonce_hex": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "wrapped_base64_urlsafe": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq-ulSllESiM8mL6gUqmYJWZ5me3OaJ3DFC-2x5nNSpEqnPw1t9NY1ajjO2femHGf0l5KShyGaaR2vdNtO"
+    }
+  ]
+}
