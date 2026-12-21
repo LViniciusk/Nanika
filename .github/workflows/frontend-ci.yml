@@ -1,0 +1,237 @@
+name: Frontend CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-ci.yml'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/frontend-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  frontend-linux:
+    name: Frontend / Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Verify code style (Prettier)
+        working-directory: frontend
+        run: npm run format:check
+
+      - name: Lint source code (ESLint)
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Verify FSD architecture (Steiger)
+        working-directory: frontend
+        run: npm run lint:fsd
+
+      - name: Verify TypeScript types
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Run unit and component tests
+        working-directory: frontend
+        run: npm run test:unit
+
+      - name: Report unit test coverage (non-blocking)
+        if: always()
+        continue-on-error: true
+        working-directory: frontend
+        run: |
+          coverage_rc=0
+          npm run test:coverage || coverage_rc=$?
+          node -e '
+            const fs = require("fs");
+            const summaryPath = "coverage/coverage-summary.json";
+            if (!fs.existsSync(summaryPath)) process.exit(0);
+            const { total } = JSON.parse(fs.readFileSync(summaryPath, "utf8"));
+            const lines = [
+              "### Frontend Unit Test Coverage",
+              "",
+              "| Metric | Covered | Total | % |",
+              "| --- | ---: | ---: | ---: |",
+              ...["statements", "branches", "functions", "lines"].map((k) => {
+                const m = total[k];
+                return `| ${k} | ${m.covered} | ${m.total} | ${m.pct}% |`;
+              }),
+              "",
+            ];
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n"));
+            } else {
+              console.log(lines.join("\n"));
+            }
+          '
+          exit "$coverage_rc"
+
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+
+      - name: Verify public bundle tree-shaking
+        working-directory: frontend
+        run: npm run verify:public-bundle
+
+      - name: Verify public bundle budget
+        working-directory: frontend
+        run: npm run verify:bundle-budget
+
+      - name: Build self-hosted bundle
+        working-directory: frontend
+        env:
+          VITE_DEPLOYMENT_MODE: self-hosted
+        run: npm run build
+
+      - name: Verify self-hosted bundle budget
+        working-directory: frontend
+        run: npm run verify:bundle-budget
+
+      - name: Cache Playwright browsers (Linux)
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: Linux-playwright-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Install Playwright browsers
+        working-directory: frontend
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Run Playwright smoke tests
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-linux
+          path: frontend/playwright-report
+
+  frontend-windows:
+    name: Frontend / Windows
+    runs-on: windows-2022
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Verify code style (Prettier)
+        working-directory: frontend
+        run: npm run format:check
+
+      - name: Lint source code (ESLint)
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Verify FSD architecture (Steiger)
+        working-directory: frontend
+        run: npm run lint:fsd
+
+      - name: Verify TypeScript types
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Run unit and component tests
+        working-directory: frontend
+        run: npm run test:unit
+
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+
+      - name: Verify public bundle tree-shaking
+        working-directory: frontend
+        run: npm run verify:public-bundle
+
+      - name: Verify public bundle budget
+        working-directory: frontend
+        run: npm run verify:bundle-budget
+
+      - name: Build self-hosted bundle
+        working-directory: frontend
+        env:
+          VITE_DEPLOYMENT_MODE: self-hosted
+        run: npm run build
+
+      - name: Verify self-hosted bundle budget
+        working-directory: frontend
+        run: npm run verify:bundle-budget
+
+      - name: Cache Playwright browsers (Windows)
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/ms-playwright
+          key: Windows-playwright-chromium-firefox-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Install Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        working-directory: frontend
+        run: npx playwright install chromium firefox
+
+      - name: Check resumable uploads with Firefox on Windows
+        working-directory: frontend
+        run: npm run bench:google-upload -- firefox
+
+      - name: Check resumable uploads with Chromium on Windows
+        working-directory: frontend
+        run: npm run bench:google-upload -- chromium
+
+      - name: Run Playwright smoke tests
+        working-directory: frontend
+        env:
+          NANIKA_E2E_FIREFOX: '1'
+        run: npm run test:e2e
+
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-windows
+          path: frontend/playwright-report

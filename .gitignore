@@ -1,0 +1,94 @@
+# === Compilação e Build ===
+# Ignora a pasta build inteira (onde ficam os .obj, .exe e arquivos do CMake)
+backend/include/crow_all.h
+nanika_storage/
+.dev-data/
+backend/vcpkg_installed/
+build/
+build-*/
+bin/
+obj/
+out/
+.cache/
+dependencias/
+savebox_storage/
+
+# === Executáveis e Binários ===
+# Ignora executáveis gerados
+*.exe
+*.out
+*.app
+# Ignora as DLLs que copiamos para a pasta build (Option Nuclear)
+*.dll
+
+# === Configurações de Ambiente (SEGURANÇA CRÍTICA) ===
+# Nunca suba suas senhas do banco de dados!
+.env
+.env.local
+.env.*.local
+.env.dev
+
+# === Banco de Dados e Docker ===
+# Se você criar uma pasta para persistência do Postgres no Windows
+pg_data/
+docker-volumes/
+
+# === VS Code e IDEs ===
+.vscode/
+*.sublime-project
+*.sublime-workspace
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln
+*.vcxproj
+*.filters
+Microsoft/
+
+# === Logs e Temporários ===
+*.log
+tmp/
+temp/
+*.tmp
+*.swp
+.vite/
+dist/
+playwright-report/
+test-results/
+tools/performance/results/
+tools/performance/baselines/
+deploy/dev/docker-compose.dev.yml
+
+# === Sistema Operacional ===
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# === Testes ===
+# Se o Catch2 gerar algum arquivo de reporte de lixo
+_tests/
+
+# Cobertura
+coverage/
+*.gcda
+*.gcno
+*.gcov
+lcov.info
+coverage.xml
+
+# Quality tooling outputs
+.quality/
+docs/quality-baseline.json
+docs/quality-baseline.md
+docs/storage-moves.md
+frontend/playwright-report/
+frontend/test-results/
+frontend/reports/stryker/
+frontend/reports/mutation/
+frontend/.stryker-tmp/
+__pycache__/
+
+
+# repomix
+repomix-output.xml

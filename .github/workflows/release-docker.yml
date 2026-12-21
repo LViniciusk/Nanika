@@ -1,0 +1,131 @@
+name: Release Docker Images
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Optional release tag (e.g. v0.1.0) to tag images with
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: nanika-release
+  cancel-in-progress: false
+
+env:
+  OWNER: ${{ github.repository_owner }}
+  RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  DOCKER_BUILD_RECORD_UPLOAD: "false"
+
+jobs:
+  native:
+    name: ${{ matrix.key }} / linux/${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        key: [backend, public, private_ui]
+        arch: [amd64, arm64]
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+          - { key: backend, image: backend, context: ".", mode: "" }
+          - { key: public, image: frontend, context: ./frontend, mode: public }
+          - { key: private_ui, image: frontend, context: ./frontend, mode: self-hosted }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate source and native runner
+        id: image
+        env:
+          IMAGE: ${{ matrix.image }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          case "$(uname -m)/$ARCH" in
+            x86_64/amd64|aarch64/arm64) ;;
+            *) echo "Wrong runner architecture" >&2; exit 1 ;;
+          esac
+          python3 -c 'import os; from deploy.release_images import tags_for; tags_for(os.environ["GITHUB_SHA"], os.environ["RELEASE_TAG"])'
+          echo "name=ghcr.io/${OWNER,,}/nanika-$IMAGE" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build native candidate by digest only
+        id: candidate
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ${{ matrix.context }}
+          platforms: linux/${{ matrix.arch }}
+          build-args: ${{ matrix.mode && format('VITE_DEPLOYMENT_MODE={0}', matrix.mode) || '' }}
+          outputs: type=image,name=${{ steps.image.outputs.name }},push-by-digest=true,name-canonical=true,push=true
+          provenance: mode=min
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.licenses=GPL-3.0-only
+          cache-from: type=gha,scope=docker-${{ matrix.key }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=docker-${{ matrix.key }}-${{ matrix.arch }}
+      - name: Inspect and run the exact platform image
+        env:
+          KEY: ${{ matrix.key }}
+          ARCH: ${{ matrix.arch }}
+          DIGEST: ${{ steps.candidate.outputs.digest }}
+        run: python3 -m deploy.release_images native "$KEY" "$ARCH" "$DIGEST" tested
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tested-${{ matrix.key }}-${{ matrix.arch }}
+          path: tested/*.json
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  publish:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Exercise partial failures and the local Buildx merge
+        run: |
+          python3 -m unittest tools.quality.test_promote_images tools.quality.test_registry_retention
+          python3 -m tools.quality.check_release_merge
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: tested-*
+          path: tested
+          merge-multiple: true
+      - name: Validate all six native digests, assemble and verify the release
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash deploy/promote-images.sh --directory tested --record previous.json
+      - name: Preserve the rollback record
+        if: always() && hashFiles('previous.json') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rollback-${{ github.run_attempt }}
+          path: previous.json
+          if-no-files-found: error
+          retention-days: 30

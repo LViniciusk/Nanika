@@ -1,0 +1,9 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus (nanika_dev)
+    uid: nanika-dev-prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus-dev:9090
+    isDefault: false
+    editable: false
